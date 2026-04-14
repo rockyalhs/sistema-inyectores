@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>GONZALES GyE</title>
+
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+<style>
+body{
+  font-family:Arial;
+  color:white;
+  padding:20px;
+  text-align:center;
+  background:url("fondo.jpg") no-repeat center center fixed;
+  background-size:cover;
+}
+body::before{
+  content:"";
+  position:fixed;
+  width:100%;
+  height:100%;
+  background:rgba(0,0,0,0.6);
+  top:0;
+  left:0;
+  z-index:-1;
+}
+.container{
+  max-width:420px;
+  margin:auto;
+  background:rgba(30,41,59,0.9);
+  padding:20px;
+  border-radius:15px;
+}
+.logo{
+  width:160px;
+  margin-bottom:10px;
+}
+input,button{
+  width:100%;
+  padding:12px;
+  margin:6px 0;
+  border-radius:8px;
+  border:none;
+}
+button{
+  background:#facc15;
+  font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<img id="logoUI" src="logo.png" class="logo">
+
+<h2>🔧 DIAGNÓSTICO DE INYECTORES</h2>
+
+<input id="cliente" placeholder="CLIENTE" oninput="this.value=this.value.toUpperCase()">
+<input id="placa" placeholder="PLACA" oninput="this.value=this.value.toUpperCase()">
+
+<input id="i1" placeholder="INYECTOR 1">
+<input id="i2" placeholder="INYECTOR 2">
+<input id="i3" placeholder="INYECTOR 3">
+<input id="i4" placeholder="INYECTOR 4">
+
+<button id="btnPDF">📄 GENERAR CERTIFICADO</button>
+
+</div>
+
+<script>
+
+let contador = parseInt(localStorage.getItem("contador")) || 1;
+
+function evaluar(v){
+ v=parseFloat(v)||0;
+ if(v<=50) return "BUENO";
+ if(v<=70) return "REGULAR";
+ return "MALO";
+}
+
+document.getElementById("btnPDF").addEventListener("click", function(){
+
+try{
+
+const { jsPDF } = window.jspdf;
+
+let c=document.getElementById("cliente").value.toUpperCase();
+let p=document.getElementById("placa").value.toUpperCase();
+
+if(!c || !p){
+ alert("COMPLETA DATOS");
+ return;
+}
+
+let v1=parseFloat(document.getElementById("i1").value)||0;
+let v2=parseFloat(document.getElementById("i2").value)||0;
+let v3=parseFloat(document.getElementById("i3").value)||0;
+let v4=parseFloat(document.getElementById("i4").value)||0;
+
+let valores=[v1,v2,v3,v4];
+
+let max=Math.max(...valores);
+let min=Math.min(...valores);
+let dif=max-min;
+let prom=(v1+v2+v3+v4)/4;
+
+let puntaje=100;
+puntaje-=(prom-40);
+puntaje-=dif*1.5;
+
+puntaje=Math.max(0,Math.min(100,puntaje));
+
+let estado="MALO";
+let color=[200,0,0];
+
+if(puntaje>=80){ estado="BUENO"; color=[0,180,0]; }
+else if(puntaje>=50){ estado="REGULAR"; color=[255,165,0]; }
+
+let ahora=new Date();
+let fecha=ahora.toLocaleDateString();
+let hora=ahora.toLocaleTimeString();
+
+let doc=new jsPDF();
+
+// 🔥 LOGO SEGURO (SIN BASE64)
+try{
+ let img=document.getElementById("logoUI");
+ if(img && img.complete){
+  let canvas=document.createElement("canvas");
+  canvas.width=img.naturalWidth;
+  canvas.height=img.naturalHeight;
+  let ctx=canvas.getContext("2d");
+  ctx.drawImage(img,0,0);
+  let base64=canvas.toDataURL("image/png");
+  doc.addImage(base64,"PNG",140,10,50,25);
+ }
+}catch(e){}
+
+// TEXTO
+doc.setFontSize(14);
+doc.text("LABORATORIO DIESEL GONZALES GyE",20,20);
+doc.text("CERTIFICADO N°: "+contador,20,30);
+
+doc.setFontSize(11);
+doc.text("FECHA: "+fecha+" "+hora,20,45);
+doc.text("CLIENTE: "+c,20,55);
+doc.text("PLACA: "+p,20,65);
+
+doc.text("RESULTADOS:",20,80);
+doc.text("INY1: "+v1,20,90);
+doc.text("INY2: "+v2,20,100);
+doc.text("INY3: "+v3,20,110);
+doc.text("INY4: "+v4,20,120);
+
+// COLOR
+doc.setTextColor(color[0],color[1],color[2]);
+doc.setFontSize(14);
+doc.text("ESTADO: "+estado,20,140);
+
+doc.setTextColor(0,0,0);
+doc.text("PUNTAJE: "+Math.round(puntaje)+"/100",20,155);
+
+// GUARDAR
+doc.save("CERTIFICADO_"+contador+".pdf");
+
+contador++;
+localStorage.setItem("contador",contador);
+
+}catch(e){
+ alert("ERROR: "+e.message);
+ console.log(e);
+}
+
+});
+
+</script>
+
+</body>
+</html>
